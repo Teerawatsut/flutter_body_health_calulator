@@ -8,12 +8,20 @@ class BmiUi extends StatefulWidget {
 }
 
 class _BmiUiState extends State<BmiUi> {
+  // ตัวควบคุม TextField
+  TextEditingController wCtrl = TextEditingController();
+  TextEditingController hCtrl = TextEditingController();
+
+  // ตัวแปรเก็บค่า BMI
+  String bmiShowValue = '0.00';
+  String bmiShowResult = 'การแปรผล';
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: SingleChildScrollView(
         child: Padding(
-          padding: EdgeInsets.only(
+          padding: const EdgeInsets.only(
             top: 40,
             left: 30,
             right: 30,
@@ -22,57 +30,94 @@ class _BmiUiState extends State<BmiUi> {
           child: Center(
             child: Column(
               children: [
-                // ส่วนเชื่อมหน้าจอและรูป -------------------------------------------
-                Text(
+                // Header
+                const Text(
                   'คำนวณหาค่าดัชนีมวลกาย (BMI)',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                SizedBox(height: 20),
+                const SizedBox(height: 20),
                 Image.asset(
                   'assets/images/bmi.png',
                   width: 80,
                   height: 80,
-                  fit: BoxFit.cover,
                 ),
-                SizedBox(height: 20),
+                const SizedBox(height: 20),
 
-                // ส่วนการป้อนข้อมูล-----------------------------------------------
-                Align(
+                // น้ำหนัก
+                const Align(
                   alignment: Alignment.centerLeft,
-                  child: Text(
-                    'น้ำหนัก (kg.)',
-                  ),
+                  child: Text('น้ำหนัก (kg.)'),
                 ),
                 TextField(
+                  controller: wCtrl,
                   keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
+                  decoration: const InputDecoration(
                     hintText: 'กรุณากรอกน้ำหนัก',
                     border: OutlineInputBorder(),
                   ),
                 ),
-                SizedBox(height: 10),
-                Align(
+                const SizedBox(height: 10),
+
+                // ส่วนสูง
+                const Align(
                   alignment: Alignment.centerLeft,
-                  child: Text(
-                    'ส่วนสูง (cm.)',
-                  ),
+                  child: Text('ส่วนสูง (cm.)'),
                 ),
                 TextField(
+                  controller: hCtrl,
                   keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
+                  decoration: const InputDecoration(
                     hintText: 'กรุณากรอกส่วนสูง',
                     border: OutlineInputBorder(),
                   ),
                 ),
-                SizedBox(height: 10),
+                const SizedBox(height: 15),
 
-                //สวนปุุ่ม --------------------------------------------------------------
-
+                // ปุ่มคำนวณ
                 ElevatedButton(
-                  onPressed: () {},
+                  onPressed: () {
+                    if (wCtrl.text.isEmpty || hCtrl.text.isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('กรุณากรอกข้อมูลให้ครบถ้วน'),
+                          backgroundColor: Colors.red,
+                        ),
+                      );
+                      return;
+                    }
+
+                    try {
+                      double w = double.parse(wCtrl.text);
+                      double h = double.parse(hCtrl.text);
+                      double bmi = w / ((h / 100) * (h / 100));
+
+                      setState(() {
+                        bmiShowResult = bmi.toStringAsFixed(2);
+
+                        if (bmi < 18.5) {
+                          bmiShowValue = 'ผอมเกินไป';
+                        } else if (bmi < 22.9) {
+                          bmiShowValue = 'สมส่วน';
+                        } else if (bmi < 24.9) {
+                          bmiShowValue = 'ท้วม';
+                        } else if (bmi < 29.9) {
+                          bmiShowValue = 'โรคอ้วนระดับ 1';
+                        } else {
+                          bmiShowValue = 'โรคอ้วนระดับ 2';
+                        }
+                      });
+                    } catch (e) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('กรุณากรอกตัวเลขให้ถูกต้อง'),
+                          backgroundColor: Colors.orange,
+                        ),
+                      );
+                    }
+                  },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.deepOrange,
                     fixedSize: Size(
@@ -80,15 +125,23 @@ class _BmiUiState extends State<BmiUi> {
                       50,
                     ),
                   ),
-                  child: Text(
+                  child: const Text(
                     'คำนวณ BMI',
                     style: TextStyle(color: Colors.white),
                   ),
                 ),
-                SizedBox(height: 10),
+                const SizedBox(height: 10),
 
+                // ปุ่มล้างข้อมูล
                 ElevatedButton(
-                  onPressed: () {},
+                  onPressed: () {
+                    setState(() {
+                      wCtrl.clear();
+                      hCtrl.clear();
+                      bmiShowResult = 'การแปรผล';
+                      bmiShowValue = '0.00';
+                    });
+                  },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.grey,
                     fixedSize: Size(
@@ -96,38 +149,33 @@ class _BmiUiState extends State<BmiUi> {
                       50,
                     ),
                   ),
-                  child: Text(
+                  child: const Text(
                     'ล้างข้อมูล',
                     style: TextStyle(color: Colors.white),
                   ),
                 ),
-                SizedBox(height: 20),
+                const SizedBox(height: 20),
 
-                //ส่วนแสดงผลข้อมูลที่ได้จากการคำนวน ----------------------------------------
+                // แสดงผล
                 Container(
                   width: MediaQuery.of(context).size.width,
-                  padding: EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
                     color: Colors.green[50],
                     borderRadius: BorderRadius.circular(10),
-
                   ),
                   child: Column(
                     children: [
+                      const Text('BMI'),
                       Text(
-                        'BMI',                      
-                      ),
-                      Text(
-                        '0.00',
-                        style: TextStyle(
+                        bmiShowResult,
+                        style: const TextStyle(
                           fontSize: 30,
                           fontWeight: FontWeight.bold,
                           color: Colors.red,
                         ),
                       ),
-                      Text(
-                        'การแปรผล',
-                      ),
+                      Text(bmiShowValue),
                     ],
                   ),
                 ),
